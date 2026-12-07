@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Lucky Dip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
+<style>
+:root{--bg:#070A1C;--ink:#F2F4FF;--muted:#9AA3D0;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--gold:#FFC53D;--violet:#7C5CFF;--pink:#FF4FA3;--cyan:#27D8FF;--rh:clamp(58px,10.5vh,100px)}
+:root[data-theme=light]{--bg:#ECEEFF;--ink:#14173A;--muted:#575C8A;--glass:rgba(255,255,255,.7);--line:rgba(60,60,140,.2)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:18px;overflow-x:hidden;min-height:100vh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bg i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(110px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){background:var(--violet);top:-20%;left:-10%}
+.bg i:nth-child(2){background:var(--pink);bottom:-25%;right:-10%;animation-delay:-8s}
+.bg i:nth-child(3){background:var(--cyan);top:30%;left:35%;width:35vmax;height:35vmax;opacity:.3;animation-delay:-14s}
+:root[data-theme=light] .bg i{opacity:.35}
+.bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.22) 1px,transparent 1.3px);background-size:34px 34px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 80%)}
+@keyframes drift{to{transform:translate(8vw,6vh) scale(1.15)}}
+.app{position:relative;z-index:1;max-width:1560px;margin:0 auto;padding:clamp(14px,2vw,28px);min-height:100vh;display:grid;gap:clamp(14px,2vw,26px);grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto 1fr;grid-template-areas:"top top" "main side"}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:26px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+header{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-family:Unbounded,sans-serif;font-weight:800;font-size:1.5rem;display:flex;align-items:center;gap:12px}
+.mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--gold),var(--pink));display:grid;place-items:center;color:#fff;box-shadow:0 0 28px rgba(255,120,120,.55)}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{padding:8px 16px;border-radius:99px;display:flex;gap:8px;align-items:baseline}
+.chip b{font-family:Unbounded,sans-serif;font-size:1.15rem}
+.chip span{color:var(--muted);font-size:.9rem}
+.btn{border:1px solid var(--line);background:var(--glass);border-radius:14px;padding:10px 18px;font-weight:600;cursor:pointer;transition:transform .12s,background .12s}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.armed{background:#D32F2F;border-color:#D32F2F;color:#fff}
+.tools{display:flex;gap:10px}
+main{grid-area:main;display:flex;flex-direction:column;gap:clamp(14px,2vw,26px);justify-content:center;min-width:0}
+.title{text-align:center;font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(1.3rem,3vw,2.6rem);margin:0;min-height:1.3em}
+.reelwrap{position:relative;padding:3px;border-radius:34px;background:conic-gradient(from var(--a,0deg),var(--gold),var(--pink),var(--violet),var(--cyan),var(--gold));animation:spin 6s linear infinite;box-shadow:0 0 70px rgba(124,92,255,.5)}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+.reel{position:relative;height:calc(var(--rh)*5);border-radius:31px;overflow:hidden;background:linear-gradient(#0A0D2A,#12163F 50%,#0A0D2A);color:#fff}
+.rows{position:absolute;inset:0}
+.row{height:var(--rh);display:grid;place-items:center;padding:0 24px;text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.4}
+.row:nth-child(1),.row:nth-child(5){font-size:calc(var(--rh)*.34);opacity:.18}
+.row:nth-child(2),.row:nth-child(4){font-size:calc(var(--rh)*.44);opacity:.4}
+.row:nth-child(3){font-size:calc(var(--rh)*.7);font-weight:800;opacity:1}
+.band{position:absolute;left:0;right:0;top:calc(var(--rh)*2);height:var(--rh);border-block:2px solid rgba(255,197,61,.8);background:linear-gradient(90deg,transparent,rgba(255,197,61,.16),transparent);pointer-events:none;transition:background .3s}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:calc(var(--rh)*1.6);z-index:2;pointer-events:none}
+.reel::before{top:0;background:linear-gradient(#0A0D2A,transparent)}
+.reel::after{bottom:0;background:linear-gradient(transparent,#0A0D2A)}
+.reel.won .row:nth-child(3){color:var(--gold);text-shadow:0 0 40px rgba(255,197,61,.9);animation:pop .55s cubic-bezier(.2,1.7,.4,1)}
+.reel.won .band{background:linear-gradient(90deg,transparent,rgba(255,197,61,.4),transparent)}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+.sub{text-align:center;color:var(--gold);font-weight:600;letter-spacing:.06em;font-size:clamp(1.3rem,2.6vw,2.2rem);min-height:1.6em;margin:-6px 0 0}
+.dock{padding:clamp(16px,2vw,24px);display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between}
+.ctl label{display:block;font-weight:600;color:var(--muted);margin-bottom:8px;font-size:.95rem}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:rgba(0,0,0,.18)}
+.stepper button{width:56px;height:56px;border:0;background:none;font-size:1.7rem;cursor:pointer}
+.stepper button:hover{background:rgba(255,255,255,.12)}
+.stepper input{width:96px;text-align:center;border:0;background:none;font-family:Unbounded,sans-serif;font-size:1.7rem;font-weight:800;-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.go{border:0;border-radius:20px;padding:18px 48px;font-family:Unbounded,sans-serif;font-weight:800;font-size:1.35rem;color:#23123A;cursor:pointer;background:linear-gradient(135deg,#FFE27A,var(--gold) 50%,#FF9F3D);box-shadow:0 0 0 0 rgba(255,197,61,.7);animation:pulse 2.2s infinite;transition:transform .12s}
+.go:hover{transform:translateY(-2px) scale(1.03)}
+.go:disabled{animation:none;opacity:.45;cursor:not-allowed;transform:none}
+@keyframes pulse{70%{box-shadow:0 0 0 22px rgba(255,197,61,0)}100%{box-shadow:0 0 0 0 rgba(255,197,61,0)}}
+.hint{width:100%;margin:0;color:var(--muted);font-size:1rem}
+.err{width:100%;margin:0;color:#FF7A7A;font-weight:600}
+.done{color:var(--gold);font-weight:800}
+.upload{padding:clamp(28px,5vw,60px);text-align:center;border:2px dashed var(--line);cursor:pointer;display:grid;gap:10px;justify-items:center}
+.upload.over,.upload:hover{border-color:var(--gold);background:rgba(255,197,61,.08)}
+.upload .ic{font-size:3rem}
+.upload h2{font-family:Unbounded,sans-serif;margin:0;font-size:clamp(1.3rem,2.6vw,2rem)}
+.upload p{margin:0;color:var(--muted);max-width:52ch}
+.link{background:none;border:0;color:var(--gold);font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
+aside{grid-area:side;padding:22px;display:flex;flex-direction:column;min-height:0}
+.wh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.wh h2{font-family:Unbounded,sans-serif;margin:0;font-size:1.2rem}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;overflow:auto;max-height:68vh}
+li{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid var(--line);animation:slide .5s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+li .n{flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--pink));color:#23123A;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:800;font-size:.85rem}
+li strong{display:block;overflow-wrap:anywhere}
+li em{font-style:normal;color:var(--muted);font-size:.9rem}
+.empty{color:var(--muted);text-align:center;margin:30px 0}
+[hidden]{display:none!important}
+@media(max-width:1000px){.app{grid-template-columns:1fr;grid-template-areas:"top" "main" "side"}ol{max-height:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">★</span>Campus Lucky Dip</div>
+    <div class="chips" id="chips" hidden>
+      <div class="chip glass"><b id="sLeft">0</b><span>in the draw</span></div>
+      <div class="chip glass"><b id="sWon">0</b><span>winners</span></div>
+      <div class="chip glass"><b id="sAll">0</b><span>participants</span></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="theme">Light mode</button>
+      <button class="btn" id="replace" hidden>Replace workbook</button>
+      <button class="btn" id="reset" hidden>Start new cycle</button>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="title" id="title">Who’s feeling lucky?</h1>
+    <div class="reelwrap" id="reelwrap">
+      <div class="reel" id="reel" aria-live="polite">
+        <div class="rows" id="rows"><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div></div>
+        <div class="band"></div>
+      </div>
+    </div>
+    <p class="sub" id="sub" aria-live="polite"></p>
+
+    <section class="glass upload" id="drop" tabindex="0" role="button" aria-label="Choose an Excel file">
+      <div class="ic" aria-hidden="true">📂</div>
+      <h2>Drop your Excel file here</h2>
+      <p>Choose an Excel workbook with Name and Mobile Number columns. Extra columns are ignored.</p>
+      <p>No file yet? <button class="link" id="sample">Download a sample template</button></p>
+      <p class="err" id="err" hidden></p>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+    </section>
+
+    <section class="glass dock" id="dock" hidden>
+      <div class="ctl">
+        <label for="count">Number of winners</label>
+        <div class="stepper">
+          <button id="minus" aria-label="Fewer winners">−</button>
+          <input id="count" type="number" min="1" value="1" inputmode="numeric">
+          <button id="plus" aria-label="More winners">+</button>
+        </div>
+      </div>
+      <button class="go" id="go">Draw winners</button>
+      <p class="hint" id="hint"></p>
+      <p class="hint" id="workbook" role="status"></p>
+      <p class="err" id="err2" hidden></p>
+    </section>
+  </main>
+
+  <aside class="glass">
+    <div class="wh"><h2>Winners</h2><button class="btn" id="export" hidden>Export Excel</button></div>
+    <ol id="list"></ol>
+    <p class="empty" id="empty">Winners will appear here as they are drawn.</p>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "campus-lucky-dip-reel-v1";
+let state = { people: [], winners: [] };
+const tag = number => number ? "Mobile: " + number : "";
+let busy = false;
+
+function save(next){
+  localStorage.setItem(KEY, JSON.stringify(next));
+  state = next;
+}
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.people && s.people.length) state = s; }catch(e){} }
+function rnd(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+function refreshSavedState(){ load(); }
+async function updateCycle(action){
+  if(busy) return;
+  busy = true;
+  try {
+    const update = async () => { refreshSavedState(); render(); await action(); };
+    if(location.protocol !== "file:" && navigator.locks) await navigator.locks.request(KEY, update);
+    else await update();
+  } catch (error) {
+    showErr(error.message || "The change could not be saved.", state.people.length ? "err2" : "err");
+  } finally {
+    busy = false;
+    render();
+  }
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const drawnSet = () => new Set(state.winners.map(w => w.i));
+const pool = () => { const d = drawnSet(); return state.people.map((p, i) => i).filter(i => !d.has(i)); };
+function showErr(m, el = "err"){ const e = $(el); e.textContent = m; e.hidden = !m; }
+
+/* ---------- excel ---------- */
+async function workbookRows(file){
+  const bytes = await file.arrayBuffer();
+  if(window.XLSX){
+    const book = XLSX.read(bytes, { type: "array" });
+    const sheet = book.Sheets[book.SheetNames[0]];
+    if(!sheet) throw new Error("The workbook has no worksheets.");
+    return XLSX.utils.sheet_to_json(sheet, {header: 1, defval: "", raw: false});
+  }
+  if(!/\.xlsx$/i.test(file.name)) throw new Error("Use an .xlsx workbook when offline.");
+  const rows = await readWorkbook(bytes);
+  const columns = [...new Set(rows.flatMap(row => [...row.cells.keys()]))];
+  return rows.map(row => columns.map(column => row.cells.get(column) ?? ""));
+}
+function extractPeople(rows){
+  const normalize = text => String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const names = ["name", "fullname", "studentname", "participantname"];
+  const mobiles = ["mobile", "mobileno", "mobilenumber", "phone", "phoneno", "phonenumber", "contactno", "contactnumber", "whatsapp", "whatsappnumber"];
+  const headerIndex = rows.findIndex(row => row.some(value => names.includes(normalize(value))) && row.some(value => mobiles.includes(normalize(value))));
+  if(headerIndex < 0) throw new Error("Add Name and Mobile Number headers to the first worksheet.");
+  const header = rows[headerIndex].map(normalize);
+  const nameColumn = header.findIndex(value => names.includes(value));
+  const mobileColumn = header.findIndex(value => mobiles.includes(value));
+  const seen = new Set(), people = [];
+  let duplicates = 0;
+  rows.slice(headerIndex + 1).forEach((row, index) => {
+    const name = String(row[nameColumn] ?? "").trim();
+    const info = String(row[mobileColumn] ?? "").trim();
+    if(!name && !info) return;
+    const mobile = info.replace(/[\s().-]/g, "").replace(/^\+/, "").replace(/^0091(?=\d{10}$)|^91(?=\d{10}$)|^0(?=\d{10}$)/, "");
+    if(!name || !/^\d{7,15}$/.test(mobile)) throw new Error("Participant entry " + (index + 1) + " needs a name and valid mobile number.");
+    if(seen.has(mobile)){ duplicates++; return; }
+    seen.add(mobile);
+    people.push({name, info});
+  });
+  if(!people.length) throw new Error("Add at least one participant below the headers.");
+  return {people, duplicates};
+}
+function readFile(file){
+  if(!file) return;
+  updateCycle(async () => {
+    const errorId = state.people.length ? "err2" : "err";
+    showErr("", errorId);
+    if(!/\.(xlsx|xls|csv)$/i.test(file.name)) throw new Error("Choose an .xlsx, .xls, or .csv file.");
+    if(file.size > 15 * 1024 * 1024) throw new Error("Choose a file smaller than 15 MB.");
+    const {people, duplicates} = extractPeople(await workbookRows(file));
+    if(state.people.length && !confirm("Replace the current workbook and start a new cycle? This clears the current winner history.")) return;
+    save({people, winners: [], source: file.name, duplicates});
+    $("count").value = 1;
+    clearReel();
+  });
+}
+
+async function readWorkbook(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const decode = new TextDecoder();
+  let end = view.byteLength - 22;
+  const min = Math.max(0, end - 65535);
+  while (end >= min && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < min) throw new Error('Excel could not be read. Save the file as a standard .xlsx workbook.');
+  const files = new Map();
+  let offset = view.getUint32(end + 16, true);
+  for (let i = 0; i < view.getUint16(end + 10, true); i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('The workbook archive is invalid.');
+    const nameLength = view.getUint16(offset + 28, true);
+    const name = decode.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    files.set(name, offset);
+    offset += 46 + nameLength + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
+  }
+  async function xml(name) {
+    const entry = files.get(name);
+    if (entry === undefined) throw new Error('The workbook is missing ' + name + '.');
+    const size = view.getUint32(entry + 24, true);
+    if (size > 40 * 1024 * 1024) throw new Error('The worksheet is too large.');
+    const local = view.getUint32(entry + 42, true);
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const packed = bytes.subarray(start, start + view.getUint32(entry + 20, true));
+    const method = view.getUint16(entry + 10, true);
+    if (method !== 0 && method !== 8) throw new Error('The workbook uses unsupported compression.');
+    const unpacked = method === 0 ? packed : new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    const document = new DOMParser().parseFromString(decode.decode(unpacked), 'application/xml');
+    if (document.querySelector('parsererror')) throw new Error('The workbook contains unreadable XML.');
+    return document;
+  }
+  const elements = (container, name) => [...container.getElementsByTagNameNS('*', name)];
+  const strings = container => elements(container, 't').filter(node => node.parentElement.localName !== 'rPh').map(node => node.textContent).join('');
+  const book = await xml('xl/workbook.xml');
+  const first = elements(book, 'sheet')[0];
+  if (!first) throw new Error('The workbook has no worksheets.');
+  const relationId = [...first.attributes].find(attribute => attribute.localName === 'id')?.value;
+  const links = elements(await xml('xl/_rels/workbook.xml.rels'), 'Relationship');
+  const relation = links.find(link => link.getAttribute('Id') === relationId);
+  if (!relation) throw new Error('The first worksheet is missing.');
+  const resolve = path => new URL(path, 'https://workbook.invalid/xl/workbook.xml').pathname.slice(1);
+  const sheet = await xml(resolve(relation.getAttribute('Target')));
+  const shared = links.find(link => link.getAttribute('Type').endsWith('/sharedStrings'));
+  const vocabulary = shared ? elements(await xml(resolve(shared.getAttribute('Target'))), 'si').map(strings) : [];
+  return elements(sheet, 'row').map((row, index) => {
+    const cells = new Map();
+    for (const cell of elements(row, 'c')) {
+      const column = cell.getAttribute('r')?.match(/^[A-Z]+/i)?.[0];
+      if (!column) continue;
+      const type = cell.getAttribute('t');
+      let value = elements(cell, 'v')[0]?.textContent ?? '';
+      if (type === 's') value = vocabulary[Number(value)] ?? '';
+      if (type === 'inlineStr') value = strings(cell);
+      cells.set(column, value.trim());
+    }
+    return { number: row.getAttribute('r') ?? index + 1, cells };
+  }).filter(row => [...row.cells.values()].some(Boolean));
+}
+
+/* ---------- reel ---------- */
+const rowEls = [...document.querySelectorAll(".row")];
+let queue = [];
+function nameAt(list){ return state.people[list[rnd(list.length)]].name; }
+function fill(list){
+  queue = list && list.length ? Array.from({ length: 5 }, () => nameAt(list)) : ["", "", "Add your participants", "", ""];
+  paint();
+}
+function paint(){ rowEls.forEach((r, i) => r.textContent = queue[i]); }
+function tick(list, dur){
+  queue.shift(); queue.push(nameAt(list)); paint();
+  if(dur > 0 && !reduced) $("rows").animate([{ transform: "translateY(" + rowEls[0].offsetHeight + "px)" }, { transform: "none" }], { duration: dur, easing: "ease-out" });
+}
+let idleTimer;
+function idle(){
+  clearInterval(idleTimer);
+  idleTimer = setInterval(() => { if(!busy && state.people.length && !$("reel").classList.contains("won")) tick(pool().length ? pool() : state.people.map((p, i) => i), 600); }, 1700);
+}
+
+/* ---------- render ---------- */
+function clearReel(){
+  $("reel").classList.remove("won");
+  $("sub").textContent = "";
+}
+function render(){
+  const total = state.people.length, left = pool().length, has = total > 0;
+  $("drop").hidden = has; $("dock").hidden = !has; $("reset").hidden = !has; $("chips").hidden = !has;
+  $("replace").hidden = !has;
+  $("replace").disabled = busy;
+  $("reset").disabled = busy;
+  const pending = state.round?.picks.length > state.round?.shown;
+  $("go").textContent = pending ? "Reveal next winner" : "Draw winners";
+  $("workbook").textContent = state.source ? state.source + (state.duplicates ? " / Duplicate entries skipped: " + state.duplicates : "") : "";
+  $("sAll").textContent = total; $("sWon").textContent = state.winners.length; $("sLeft").textContent = left;
+  const cnt = $("count"); cnt.max = left;
+  if(+cnt.value > left) cnt.value = Math.max(1, left);
+  $("go").disabled = busy || (!pending && left === 0);
+  cnt.disabled = $("minus").disabled = $("plus").disabled = busy || pending || left === 0;
+  $("hint").innerHTML = left === 0
+    ? '<span class="done">Everyone has been drawn. Start a new cycle to draw again.</span>'
+    : "Winners leave the draw until you start a new cycle. " + left + " participant" + (left === 1 ? "" : "s") + " left.";
+  const ol = $("list"); ol.replaceChildren();
+  [...state.winners].reverse().forEach(w => {
+    const p = state.people[w.i], li = document.createElement("li");
+    const n = document.createElement("span"); n.className = "n"; n.textContent = w.order;
+    const d = document.createElement("div"), s = document.createElement("strong"); s.textContent = p.name; d.append(s);
+    if(p.info){ const em = document.createElement("em"); em.textContent = tag(p.info); d.append(em); }
+    li.append(n, d); ol.append(li);
+  });
+  $("empty").hidden = state.winners.length > 0; $("export").hidden = state.winners.length === 0;
+  if(!busy && !$("reel").classList.contains("won")){
+    $("title").textContent = has ? "Who’s feeling lucky?" : "Upload to begin";
+    fill(has ? (left ? pool() : state.people.map((p, i) => i)) : null);
+  }
+}
+
+/* ---------- draw ---------- */
+async function roll(winner, list, label){
+  const reel = $("reel"); reel.classList.remove("won"); $("sub").textContent = "";
+  $("title").textContent = label;
+  const steps = reduced ? 6 : 44;
+  for(let s = 0; s < steps; s++){
+    const d = 45 + Math.pow(s / steps, 3) * 420;
+    tick(list, d); await wait(d);
+  }
+  queue.shift(); queue.push(state.people[winner].name); queue.shift(); queue.push(nameAt(list)); // winner lands in the centre row
+  queue = [queue[0], queue[1], state.people[winner].name, nameAt(list), nameAt(list)]; paint();
+  if(!reduced) $("rows").animate([{ transform: "translateY(" + rowEls[0].offsetHeight + "px)" }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(.2,1.4,.4,1)" });
+  reel.classList.add("won"); $("sub").textContent = tag(state.people[winner].info);
+  if(window.confetti && !reduced){
+    confetti({ particleCount: 160, spread: 100, origin: { y: .5 }, colors: ["#FFC53D", "#FF4FA3", "#7C5CFF", "#27D8FF", "#ffffff"] });
+    setTimeout(() => { confetti({ particleCount: 80, angle: 60, spread: 70, origin: { x: 0, y: .7 } }); confetti({ particleCount: 80, angle: 120, spread: 70, origin: { x: 1, y: .7 } }); }, 300);
+  }
+}
+function draw(){
+  updateCycle(async () => {
+    showErr("", "err2");
+    const left = pool();
+    let round = state.round;
+    if(!round || round.shown === round.picks.length){
+      const n = Number($("count").value);
+      if(!Number.isInteger(n) || n < 1 || n > left.length) throw new Error("Choose a whole number from 1 to " + left.length + ".");
+      const bag = [...left];
+      for(let k = 0; k < n; k++){
+        const j = k + rnd(bag.length - k);
+        [bag[k], bag[j]] = [bag[j], bag[k]];
+      }
+      round = {picks: bag.slice(0, n), shown: 0};
+      save({...state, round});
+    }
+    const winner = round.picks[round.shown];
+    await roll(winner, left, "Winner " + (round.shown + 1) + " of " + round.picks.length);
+    save({...state, round: {...round, shown: round.shown + 1},
+      winners: [...state.winners, {i: winner, order: state.winners.length + 1}]});
+  });
+}
+
+/* ---------- events ---------- */
+$("go").onclick = draw;
+$("count").addEventListener("keydown", e => { if(e.key === "Enter") draw(); });
+$("minus").onclick = () => { $("count").value = Math.max(1, +$("count").value - 1); };
+$("plus").onclick = () => { $("count").value = Math.min(pool().length, +$("count").value + 1); };
+const drop = $("drop");
+drop.onclick = e => { if(e.target.id !== "sample" && e.target.id !== "file") $("file").click(); };
+drop.onkeydown = e => { if(e.target === drop && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); $("file").click(); } };
+$("replace").onclick = () => $("file").click();
+$("file").onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  readFile(file);
+};
+["dragover", "dragenter"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => readFile(e.dataTransfer.files[0]));
+
+let armTimer;
+$("reset").onclick = function(){
+  if(!this.classList.contains("armed")){
+    this.classList.add("armed"); this.textContent = "Click again to confirm";
+    armTimer = setTimeout(() => { this.classList.remove("armed"); this.textContent = "Start new cycle"; }, 3500); return;
+  }
+  clearTimeout(armTimer); this.classList.remove("armed"); this.textContent = "Start new cycle";
+  updateCycle(() => { save({...state, winners: [], round: null}); clearReel(); showErr("", "err2"); });
+};
+$("export").onclick = () => {
+  if(!window.XLSX) return showErr("Connect to the internet to export an Excel file.", "err2");
+  const rows = state.winners.map(w => ({ "Order": w.order, "Name": state.people[w.i].name, "Mobile Number": state.people[w.i].info }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Winners");
+  XLSX.writeFile(wb, "lucky-dip-winners.xlsx");
+};
+$("sample").onclick = e => {
+  e.stopPropagation();
+  if(!window.XLSX) return showErr("Connect to the internet to download the Excel template.");
+  const names = ["Aarav Sharma", "Priya Reddy", "Karthik Nair", "Sneha Patel", "Rohan Das", "Ananya Iyer", "Vikram Singh", "Meera Joshi"];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(names.map((n, i) => ({ "Name": i === 7 ? names[0] : n, "Mobile": String(9876500100 + i * 37) }))), "Participants");
+  XLSX.writeFile(wb, "participants-sample.xlsx");
+};
+function setTheme(t){ document.documentElement.dataset.theme = t; $("theme").textContent = t === "dark" ? "Light mode" : "Dark mode"; try{ localStorage.setItem("luckydip.theme", t); }catch(e){} }
+$("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+let t0 = "dark"; try{ t0 = localStorage.getItem("luckydip.theme") || "dark"; }catch(e){}
+setTheme(t0);
+
+load();
+if(state.winners.length){
+  const winner = state.people[state.winners.at(-1).i];
+  const round = state.round;
+  $("title").textContent = round ? "Winner " + round.shown + " of " + round.picks.length : "Congratulations!";
+  $("reel").classList.add("won");
+  $("sub").textContent = tag(winner.info);
+  queue = ["", "", winner.name, "", ""];
+  paint();
+}
+render();
+idle();
+</script>
+</body>
+</html>
